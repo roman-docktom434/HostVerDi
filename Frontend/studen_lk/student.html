@@ -1,68 +1,63 @@
 <!doctype html>
 <html lang="ru">
-  <head>
+<head>
     <meta charset="UTF-8" />
-    <title>Поиск диплома</title>
+    <title>Личный кабинет студента — ВерДи</title>
     <link rel="stylesheet" href="css/style.css" />
-    <script src="js/student.js"></script>
-  </head>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
 
-  <body>
-    <div class="header">
-      <div class="logo">ВерДи</div>
-      <p>ФИ студента</p>
-      <div>
-        <img src="img/lk.svg" />
-      </div>
+<body>
+<div class="header">
+    <div class="logo">ВерДи</div>
+    <p id="headerUserName">Загрузка...</p>
+    <div>
+        <img src="img/lk.svg" alt="Профиль" />
+    </div>
+</div>
+
+<div class="container">
+    <div id="search">
+        <h2>Мой диплом</h2>
+        <div class="search-box">
+            <img src="img/lupa.svg" />
+            <input id="diplomaSearchInput" placeholder="Номер вашего диплома" readonly />
+        </div>
     </div>
 
-    <div class="container">
-      <div id="search">
-        <h2>Поиск диплома</h2>
-
-        <div class="search-box">
-          <img src="img/lupa.svg" />
-          <input placeholder="Введите номер диплома" />
-        </div>
-      </div>
-
-      <!-- РЕЗУЛЬТАТ -->
-      <div class="card">
+    <div class="card">
         <div class="info">
-          <h4>ФИО студента:</h4>
-          <p>ФИО</p>
-          <h4>ВУЗ:</h4>
-          <p>ВУЗ</p>
-          <h4>Статус верификации:</h4>
-          <p>СТАТУС</p>
+            <h4>ФИО студента:</h4>
+            <p id="displayFio">---</p>
+            <h4>ВУЗ:</h4>
+            <p id="displayUniversity">---</p>
+            <h4>Статус верификации:</h4>
+            <p id="displayStatus" style="color: #4ade80; font-weight: bold;">Верифицирован</p>
         </div>
 
-        <div class="qr">QR</div>
-      </div>
+        <div class="qr" id="qrcode"></div>
+    </div>
 
-      <!-- ССЫЛКА -->
-      <div class="link-block">
+    <div class="link-block">
         <div id="UniqueText">
-          <h3>Создай свою уникальную ссылку</h3>
+            <h3>Создай свою уникальную ссылку</h3>
         </div>
         <div id="time-select">
-          <p>Выберите время для действия ссылки:</p>
-
-          <button class="active" onclick="setTime(this)">1ч</button>
-          <button onclick="setTime(this)">24ч</button>
-          <button onclick="setTime(this)">Бессрочно</button>
+            <p>Выберите время для действия ссылки:</p>
+            <button class="time-btn active" data-hours="12" onclick="setTime(this)">12ч</button>
+            <button class="time-btn" data-hours="24" onclick="setTime(this)">24ч</button>
+            <button class="time-btn" data-hours="48" onclick="setTime(this)">48ч</button>
         </div>
 
-        <button class="btn">Сгенерировать ссылку / Аннулировать</button>
-        <div id="link-gen">
-          <input value="https://example.com/link" />
-          <img src="img/copy.svg" />
+        <button class="btn" onclick="generateLink()">Сгенерировать ссылку</button>
+
+        <div id="link-gen" style="display: none; margin-top: 20px;">
+            <input id="generatedLinkInput" readonly />
+            <img src="img/copy.svg" onclick="copyLink()" style="cursor: pointer;" title="Копировать" />
         </div>
-        <div class="small">
-          <img src="img/clock.svg" />
-          <p>Ссылка будет активна до 23:00</p>
-        </div>
-      </div>
     </div>
-  </body>
+</div>
+
+<script src="js/student.js"></script>
+</body>
 </html>

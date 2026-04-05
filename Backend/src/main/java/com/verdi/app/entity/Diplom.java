@@ -14,7 +14,11 @@ public class Diplom {
     private String hashCode;
 
     @Column(name = "HS_code")
-    private Long hsCode;
+    private String hsCode; // Измени Long на String
+
+    // И обнови геттеры/сеттеры:
+    public String getHsCode() { return hsCode; }
+    public void setHsCode(String hsCode) { this.hsCode = hsCode; }
 
     @Column(name = "Year")
     private Integer year;
@@ -54,13 +58,7 @@ public class Diplom {
         this.hashCode = hashCode;
     }
 
-    public Long getHsCode() {
-        return hsCode;
-    }
 
-    public void setHsCode(Long hsCode) {
-        this.hsCode = hsCode;
-    }
 
     public Integer getYear() {
         return year;

@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const updateUniversityName = () => {
         // Достаем название, которое сохранили при логине
-        const uniName = localStorage.getItem('userName'); // или 'uniIdentifier', смотря что сохранял
+        const uniName = localStorage.getItem('userName');
         const displayElement = document.querySelector('.user-info__name');
 
         if (uniName && displayElement) {
@@ -19,21 +19,21 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-// Вызываем функцию сразу при загрузке
+    // Вызываем функцию сразу при загрузке
     updateUniversityName();
 
-    // СБРОС ФОРМЫ 
+    // СБРОС ФОРМЫ
     const resetFormToInitial = () => {
-        studentForm.reset(); 
-        
+        studentForm.reset();
+
         generateBtn.disabled = true;
-        
+
         passwordInput.value = '';
         passwordInput.placeholder = "Сначала введите ФИО";
-        
+
         studentNameInput.classList.remove('input-error');
         passwordInput.classList.remove('input-error');
-        
+
         nameError.style.display = 'none';
         passError.style.display = 'none';
     };
@@ -81,8 +81,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const btn = document.getElementById('copyAllBtn');
                 btn.textContent = 'Скопировано!';
                 btn.style.background = '#48bb78';
-                setTimeout(() => { 
-                    btn.textContent = 'Копировать'; 
+                setTimeout(() => {
+                    btn.textContent = 'Копировать';
                     btn.style.background = '#648296';
                 }, 1500);
             });
@@ -93,7 +93,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     studentNameInput.addEventListener('input', () => {
         const hasText = studentNameInput.value.trim().length > 0;
-        
         generateBtn.disabled = !hasText;
 
         if (hasText) {
@@ -102,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    //ГЕНЕРАЦИЯ ПАРОЛЯ
+    // ГЕНЕРАЦИЯ ПАРОЛЯ
     generateBtn.addEventListener('click', () => {
         const charset = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
         let password = "";
@@ -115,12 +114,12 @@ document.addEventListener('DOMContentLoaded', () => {
         passError.style.display = 'none';
     });
 
-    //Отправка формы
+    // ОТПРАВКА ФОРМЫ (ИСПРАВЛЕНО)
     studentForm.addEventListener('submit', async (e) => {
         e.preventDefault();
 
         const fullName = studentNameInput.value.trim();
-        const generatedPass = passwordInput.value;
+        const generatedPass = passwordInput.value; // Сохраняем сгенерированный пароль
 
         if (!generatedPass) {
             passwordInput.classList.add('input-error');
@@ -140,21 +139,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (response.ok) {
                 const result = await response.json();
-                // Показываем модалку с данными, которые подтвердил сервер
-                showSuccessModal(result.name, result.diploma, result.password);
+
+                // Передаем локальную переменную generatedPass в модалку,
+                // так как сервер присылает только ФИО и номер диплома
+                showSuccessModal(
+                    result.name || fullName,
+                    result.diploma || "Не найден",
+                    generatedPass
+                );
+
                 resetFormToInitial();
             } else {
                 const errorMsg = await response.text();
                 studentNameInput.classList.add('input-error');
-                nameError.textContent = errorMsg; // Выводим текст ошибки от сервера
+                nameError.textContent = errorMsg;
                 nameError.style.display = 'block';
             }
         } catch (err) {
             console.error("Ошибка сети:", err);
-            alert("Нет связи с сервером");
         }
     });
 
+    // Копирование по клику на поле пароля
     passwordInput.addEventListener('click', function() {
         if (this.value) {
             navigator.clipboard.writeText(this.value);

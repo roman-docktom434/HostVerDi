@@ -30,13 +30,17 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
-                        // Добавляем новый путь в список разрешенных
                         .requestMatchers(
                                 "/api/auth/**",
                                 "/api/dict/**",
                                 "/api/upload",
                                 "/api/diploms/**",
-                                "/api/students/activate" // ВОТ ЭТО ДОБАВИТЬ
+                                "/api/students/activate",
+                                // --- НАШИ НОВЫЕ ПУТИ ---
+                                "/api/students/search",        // Поиск студента
+                                "/api/students/vuz-info",      // Инфо о ВУЗе
+                                "/api/students/qr",             // Генерация QR-кода
+                                "/api/students/generate-link"   // Генерация временной ссылки
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
@@ -49,8 +53,8 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        // Разрешаем любые источники для разработки
-        configuration.setAllowedOriginPatterns(List.of("*"));
+        // Разрешаем твой порт фронтенда (63343) и стандартный 5500 для Live Server
+        configuration.setAllowedOrigins(Arrays.asList("http://localhost:63343", "http://127.0.0.1:63343", "http://localhost:5500"));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
         configuration.setAllowCredentials(true);

@@ -17,24 +17,20 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api")
-@CrossOrigin(origins = "*")
+@CrossOrigin(origins = "http://localhost:63343", allowCredentials = "true")
 public class DiplomaController {
 
     @Autowired
     private DiplomRepository diplomRepository;
 
     private static final String SALT = "MySecretVibeKey2026";
-    private static final long DEFAULT_HS_CODE = 1231231231L;
 
-    // --- НОВЫЙ МЕТОД ДЛЯ ОТОБРАЖЕНИЯ В ТАБЛИЦЕ ---
     @GetMapping("/diploms/all")
     public ResponseEntity<List<Diplom>> getAllDiplomas() {
-        List<Diplom> diploms = diplomRepository.findAll();
-        return ResponseEntity.ok(diploms);
+        return ResponseEntity.ok(diplomRepository.findAll());
     }
 
     @PostMapping("/upload")
@@ -42,7 +38,8 @@ public class DiplomaController {
             @RequestParam("file") MultipartFile file,
             @RequestParam("universityName") String universityName,
             @RequestParam("innCode") String innStr,
-            @RequestParam("cancelled") Integer cancelledStatus) {
+            @RequestParam("cancelled") Integer cancelledStatus,
+            @RequestParam("hsCode") String hsCodeFromFrontend) { // Хэш из localStorage
 
         if (file.isEmpty()) return ResponseEntity.badRequest().body("Файл пуст");
 
@@ -62,31 +59,27 @@ public class DiplomaController {
             List<Diplom> diplomas = records.stream().map(data -> {
                 Diplom d = new Diplom();
 
-                // БЕЗОПАСНОЕ ПРЕОБРАЗОВАНИЕ НОМЕРА ДИПЛОМА
-                Object dipObj = data.get("Diplom_number");
-                if (dipObj != null) {
-                    // Превращаем в строку, убираем лишние пробелы и парсим в Integer
-                    String dipStr = String.valueOf(dipObj).replaceAll("\\D", "");
-                    if (!dipStr.isEmpty()) {
-                        d.setDiplomNumber(Integer.parseInt(dipStr));
-                    }
+                // 1. Номер диплома (ID)
+                String dipStr = String.valueOf(data.get("Diplom_number")).replaceAll("\\D", "");
+                if (!dipStr.isEmpty()) {
+                    d.setDiplomNumber(Integer.parseInt(dipStr));
                 }
 
-                // Остальные поля (убедитесь, что типы в Entity совпадают)
+                // 2. Данные из файла
+                d.setFullName((String) data.get("full_name"));
                 d.setYear((Integer) data.get("Year"));
                 d.setFaculty((String) data.get("Faculty"));
                 d.setCancelled((Integer) data.get("Cancelled"));
-                d.setFullName((String) data.get("full_name"));
+                d.setHashCode((String) data.get("Hash_code"));
 
-                // Если в Entity есть HashCode и HsCode, раскомментируйте:
-                // d.setHashCode((String) data.get("Hash_code"));
-                // d.setHsCode(String.valueOf(data.get("HS_code")));
+                // 3. ПРИВЯЗКА К ВУЗУ (String hsCode)
+                d.setHsCode(hsCodeFromFrontend);
 
                 return d;
             }).toList();
 
             diplomRepository.saveAll(diplomas);
-            return ResponseEntity.ok("В базу успешно записано: " + diplomas.size());
+            return ResponseEntity.ok("В реестр успешно записано: " + diplomas.size() + " строк.");
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -101,18 +94,18 @@ public class DiplomaController {
         DataFormatter df = new DataFormatter();
 
         Row headerRow = sheet.getRow(0);
-        if (headerRow == null) throw new Exception("Файл пуст");
+        if (headerRow == null) throw new Exception("Заголовок не найден");
 
         int iFio = -1, iDip = -1, iYear = -1, iFaculty = -1;
         for (Cell cell : headerRow) {
-            String val = df.formatCellValue(cell).trim();
-            if (val.equalsIgnoreCase("ФИО")) iFio = cell.getColumnIndex();
-            if (val.equalsIgnoreCase("Номер диплома")) iDip = cell.getColumnIndex();
-            if (val.equalsIgnoreCase("Год")) iYear = cell.getColumnIndex();
-            if (val.equalsIgnoreCase("Специальность")) iFaculty = cell.getColumnIndex();
+            String val = df.formatCellValue(cell).trim().toLowerCase();
+            if (val.contains("фио") || val.contains("fio") || val.contains("name")) iFio = cell.getColumnIndex();
+            if (val.contains("номер") || val.contains("number") || val.contains("diplom")) iDip = cell.getColumnIndex();
+            if (val.contains("год") || val.contains("year")) iYear = cell.getColumnIndex();
+            if (val.contains("спец") || val.contains("факультет") || val.contains("faculty")) iFaculty = cell.getColumnIndex();
         }
 
-        if (iFio == -1 || iDip == -1) throw new Exception("Колонки ФИО или Номер диплома не найдены");
+        if (iFio == -1 || iDip == -1) throw new Exception("Не найдены обязательные колонки: ФИО и Номер диплома");
 
         for (int i = 1; i <= sheet.getLastRowNum(); i++) {
             Row row = sheet.getRow(i);
@@ -120,10 +113,10 @@ public class DiplomaController {
 
             String fio = df.formatCellValue(row.getCell(iFio));
             String dipStr = df.formatCellValue(row.getCell(iDip));
+            if (fio.isEmpty() || dipStr.isEmpty()) continue;
+
             String yearStr = iYear != -1 ? df.formatCellValue(row.getCell(iYear)) : "2026";
             String faculty = iFaculty != -1 ? df.formatCellValue(row.getCell(iFaculty)) : "Не указано";
-
-            if (fio.isEmpty() || dipStr.isEmpty()) continue;
 
             list.add(createDataMap(fio, dipStr, yearStr, faculty, uni, inn, cancelled));
         }
@@ -134,18 +127,14 @@ public class DiplomaController {
     private List<Map<String, Object>> parseCSV(InputStream is, String uni, String inn, Integer cancelled) throws Exception {
         List<Map<String, Object>> list = new ArrayList<>();
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
-            CSVParser parser = CSVFormat.DEFAULT
-                    .withDelimiter(';')
-                    .withFirstRecordAsHeader()
-                    .parse(reader);
-
+            CSVParser parser = CSVFormat.DEFAULT.withDelimiter(';').withFirstRecordAsHeader().parse(reader);
             for (CSVRecord record : parser) {
-                String fio = record.get("ФИО");
-                String dipStr = record.get("Номер диплома");
-                String yearStr = record.isMapped("Год") ? record.get("Год") : "2026";
-                String faculty = record.isMapped("Специальность") ? record.get("Специальность") : "Не указано";
-
-                list.add(createDataMap(fio, dipStr, yearStr, faculty, uni, inn, cancelled));
+                list.add(createDataMap(
+                        record.get(0), // ФИО обычно первая колонка
+                        record.get(1), // Номер диплома вторая
+                        record.isMapped("Год") ? record.get("Год") : "2026",
+                        record.isMapped("Специальность") ? record.get("Специальность") : "Не указано",
+                        uni, inn, cancelled));
             }
         }
         return list;
@@ -153,8 +142,6 @@ public class DiplomaController {
 
     private Map<String, Object> createDataMap(String fio, String dip, String year, String fac, String uni, String inn, Integer cancelled) {
         Map<String, Object> map = new HashMap<>();
-
-        // Оставляем очистку от лишних символов
         String cleanDip = dip.replaceAll("\\D", "");
         int cleanYear = (year == null || year.isEmpty()) ? 2026 : Integer.parseInt(year.replaceAll("\\D", ""));
 
@@ -162,20 +149,23 @@ public class DiplomaController {
         map.put("Diplom_number", cleanDip);
         map.put("Year", cleanYear);
         map.put("Faculty", fac);
-        map.put("HS_code", DEFAULT_HS_CODE);
         map.put("Cancelled", cancelled);
+        // Хэш для проверки подлинности записи
         map.put("Hash_code", generateHash(fio + dip + uni + inn));
-
         return map;
     }
 
     private String generateHash(String data) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] encodedhash = digest.digest((data + SALT).getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(encodedhash);
-        } catch (Exception e) {
-            return "error";
-        }
+            byte[] hash = digest.digest((data + SALT).getBytes(StandardCharsets.UTF_8));
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : hash) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) hexString.append('0');
+                hexString.append(hex);
+            }
+            return hexString.toString();
+        } catch (Exception e) { return "error"; }
     }
 }

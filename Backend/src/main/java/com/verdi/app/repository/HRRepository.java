@@ -11,7 +11,9 @@ public interface HRRepository extends JpaRepository<HR, String> {
     // 1. Для поиска при логине (по хэшу почты)
     Optional<HR> findByEmail(String email);
 
-    // 2. ДЛЯ УНИКАЛЬНОСТИ: проверка, существует ли уже компания с таким именем
-    // Этот метод будет использоваться в AuthController перед сохранением
+    // 2. Проверка существования компании по имени
     boolean existsByName(String name);
+
+    // Добавим поиск по имени, если понадобится выводить данные компании
+    Optional<HR> findByName(String name);
 }

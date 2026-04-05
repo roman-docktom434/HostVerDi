@@ -2,16 +2,22 @@ package com.verdi.app.repository;
 
 import com.verdi.app.entity.Student;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 import java.util.Optional;
+
+@Repository
 public interface StudentRepository extends JpaRepository<Student, String> {
 
-    // Этот метод теперь правильный, так как все аргументы String
+    // Проверка существования (для регистрации/активации)
     boolean existsBySernameAndNameAndMiddleNameAndDiplomCode(
             String sername, String name, String middleName, String diplomCode
     );
 
-    // Добавь этот метод, если он используется в AuthController для логина
+    // Поиск для логина
     Optional<Student> findBySernameAndNameAndMiddleNameAndDiplomCode(
             String sername, String name, String middleName, String diplomCode
     );
+
+    // Поиск для личного кабинета и генерации ссылок
+    Optional<Student> findByDiplomCode(String diplomCode);
 }

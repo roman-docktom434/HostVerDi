@@ -53,15 +53,18 @@ body {
     font-size: 24px;
     font-weight: 700;
     line-height: 1;
+    flex-shrink: 0; /* Логотип не будет сжиматься */
 }
 
 .header__nav {
     display: flex;
     gap: 30px;
-    margin-left: 60px;
-    margin-right: auto;
+    /* Убираем старые маржины */
+    flex: 1; /* Позволяет блоку расти и занимать центр */
+    justify-content: center; /* Центрируем ссылки внутри */
     height: 100%;
     align-items: center;
+    padding: 0 20px; /* Защитный отступ, чтобы не прилипало к лого и юзеру */
 }
 
 .nav-link {
@@ -71,9 +74,12 @@ body {
     opacity: 0.7;
     transition: 0.3s;
     position: relative;
-    line-height: 80px; 
-    display: inline-block;
+    /* line-height: 80px;  <-- Можно убрать, если родитель align-items: center */
+    display: flex;
+    align-items: center;
+    height: 100%;
 }
+
 
 .nav-link:hover, .nav-link.active {
     opacity: 1;

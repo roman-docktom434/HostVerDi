@@ -4,7 +4,7 @@ import com.verdi.app.entity.Diplom;
 import com.verdi.app.entity.Student;
 import com.verdi.app.repository.DiplomRepository;
 import com.verdi.app.repository.StudentRepository;
-import com.verdi.app.util.HashUtil; // Убедись, что путь к HashUtil верный
+import com.verdi.app.util.HashUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -15,7 +15,7 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api")
-@CrossOrigin(origins = "*")
+@CrossOrigin(origins = "http://localhost:63343", allowCredentials = "true")
 public class StudentAuthController {
 
     @Autowired
@@ -29,51 +29,47 @@ public class StudentAuthController {
         String fullName = request.get("fullName");
         String rawPassword = request.get("password");
 
-        if (fullName == null || rawPassword == null) {
+        if (fullName == null || rawPassword == null || fullName.trim().isEmpty()) {
             return ResponseEntity.badRequest().body("Данные не заполнены");
         }
 
-        // 1. Ищем диплом по ФИО в таблице diplom
-        Optional<Diplom> diplomOpt = diplomRepository.findByFullName(fullName);
-
+        // 1. Ищем диплом в реестре
+        Optional<Diplom> diplomOpt = diplomRepository.findByFullName(fullName.trim());
         if (diplomOpt.isEmpty()) {
             return ResponseEntity.status(404).body("Студент с таким ФИО не найден в реестре дипломов");
         }
 
         Diplom diplom = diplomOpt.get();
+        String diplomCodeStr = String.valueOf(diplom.getDiplomNumber());
 
-        // 2. Разбиваем ФИО для записи в таблицу Student
+        // 2. Ищем, есть ли уже такой студент в таблице аккаунтов
+        Optional<Student> existingStudent = studentRepository.findById(diplomCodeStr);
+
+        Student student = existingStudent.orElse(new Student()); // Если есть — берем его, если нет — создаем нового
+
+        // 3. Разбиваем ФИО (на случай, если оно изменилось в реестре)
         String[] parts = fullName.trim().split("\\s+");
-        String sername = parts.length >= 1 ? parts[0] : "";
-        String name = parts.length >= 2 ? parts[1] : "";
-        String middleName = parts.length >= 3 ? parts[2] : "";
+        student.setDiplomCode(diplomCodeStr);
+        student.setSername(parts.length >= 1 ? parts[0] : "");
+        student.setName(parts.length >= 2 ? parts[1] : "");
+        student.setMiddleName(parts.length >= 3 ? parts[2] : "");
 
-        // 3. Создаем объект Student для таблицы student
-        Student student = new Student();
-
-        // Убедись, что типы данных совпадают (String или Integer)
-        student.setDiplomCode(String.valueOf(diplom.getDiplomNumber()));
-        student.setSername(sername);
-        student.setName(name);
-        student.setMiddleName(middleName);
-
-        // Хэшируем пароль перед сохранением
+        // 4. Устанавливаем новый пароль (сброс пароля)
         student.setPassword(HashUtil.hashSHA256(rawPassword));
 
-        // Ставим дефолтный или берем из диплома
-        student.setHsCode("1231231231");
+        // Привязка к ВУЗу
+        student.setHsCode(diplom.getHsCode() != null ? String.valueOf(diplom.getHsCode()) : "1231231231");
 
         try {
             studentRepository.save(student);
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body("Ошибка при сохранении: аккаунт уже может быть активирован.");
+            return ResponseEntity.internalServerError().body("Ошибка базы данных");
         }
 
-        // 4. Возвращаем данные для фронтенда
         Map<String, String> response = new HashMap<>();
         response.put("name", fullName);
-        response.put("diploma", String.valueOf(diplom.getDiplomNumber()));
-        response.put("password", rawPassword);
+        response.put("diploma", diplomCodeStr);
+        response.put("status", existingStudent.isPresent() ? "password_reset" : "activated");
 
         return ResponseEntity.ok(response);
     }

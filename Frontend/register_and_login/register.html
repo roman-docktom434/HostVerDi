@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="css/register.css" />
     <script src="js/register.js" defer></script>
     <title>Регистрация — ВерДи</title>
@@ -20,36 +21,35 @@
         <p>Зарегистрируйте аккаунт</p>
 
         <div class="tabs">
-            <button class="tab active" onclick="switchTab(0)">ВУЗ</button>
-            <button class="tab" onclick="switchTab(1)">Студент</button>
-            <button class="tab" onclick="switchTab(2)">Работодатель</button>
+            <button type="button" class="tab active" onclick="switchTab(0)">ВУЗ</button>
+            <button type="button" class="tab" onclick="switchTab(1)">Студент</button>
+            <button type="button" class="tab" onclick="switchTab(2)">Работодатель</button>
         </div>
 
         <form id="registrationForm">
             <input type="hidden" name="type" id="type" value="university">
 
             <div class="form active">
-                <div class="autocomplete-container">
+                <div class="autocomplete-wrapper">
                     <input type="text" name="name" id="uniNameSearch" placeholder="Название ВУЗа" required autocomplete="off">
                     <div id="uniSuggestions" class="suggestions-list"></div>
                 </div>
-                <input type="text" name="inn" placeholder="Введите ИНН" minlength="" required>
-                <input type="text" name="hsCode" placeholder="Код ВУЗа" required>
-                <input type="password" minlength="8" name="password" placeholder="Пароль" required>
+                <input type="text" name="inn" placeholder="Введите ИНН" required>
+                <input type="text" name="identifier" placeholder="Код ВУЗа" required>
+                <input type="password" name="password" minlength="8" placeholder="Пароль" required>
                 <input type="password" name="confirm_password" placeholder="Подтвердите пароль" required>
             </div>
 
             <div class="form">
-                <input type="text" name="fio" placeholder="Введите ФИО" required />
-                <input type="text" name="diplomCode" placeholder="Введите номер диплома" required />
-                <input type="hidden" name="hsCode" id="hsCodeHidden">
-                <div id="suggestions"></div> <input type="password" name="password" placeholder="Введите пароль" required />
+                <input type="text" name="fio" id="studentFioReg" placeholder="Введите ФИО" required />
+                <input type="text" name="identifier" placeholder="Номер диплома" required />
+                <input type="password" name="password"placeholder="Введите пароль" required />
             </div>
 
             <div class="form">
-                <input type="text" name="name" placeholder="Введите название организации" required />
-                <input type="email" name="email" placeholder="Введите e-mail" required />
-                <input type="password" minlength="8" name="password" placeholder="Введите пароль" required />
+                <input type="text" name="name" placeholder="Название организации" required />
+                <input type="email" name="identifier" placeholder="Рабочий e-mail" required />
+                <input type="password" name="password" minlength="8" placeholder="Пароль" required />
                 <input type="password" name="confirm_password" placeholder="Подтвердите пароль" required />
             </div>
 
